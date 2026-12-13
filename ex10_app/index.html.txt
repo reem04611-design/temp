@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magrathea Relocation Manager</title>
+<style>
+  :root {
+    --paper: #f2f4f1;
+    --card: #ffffff;
+    --ink: #14282b;
+    --muted: #5b6b6d;
+    --line: #dfe5e2;
+    --teal: #0f3b3a;
+    --kraft: #c8975a;
+    --kraft-dark: #8a5f2b;
+    --go: #2b7a4b;
+    --danger: #a8321f;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 {
+    font-family: var(--serif);
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+  .lede { margin: 0 0 20px; color: var(--muted); }
+
+  .hero {
+    background: var(--teal);
+    color: #f6f1e7;
+    border-radius: 14px;
+    padding: 28px 24px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 14px;
+    background: repeating-linear-gradient(135deg, var(--kraft) 0 14px, #b78447 14px 28px);
+  }
+  .hero h2 { margin: 6px 0 2px; font-size: 1rem; font-weight: 600; color: #d9e6e1; }
+  .when { margin: 0 0 16px; color: #b9cdc7; font-size: 0.95rem; }
+  .days {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .days .big {
+    font-family: var(--serif);
+    font-size: clamp(4rem, 17vw, 6.5rem);
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .days .unit { font-size: 1.15rem; color: #d9e6e1; }
+  .clock {
+    margin-top: 10px;
+    display: flex;
+    gap: 22px;
+    font-variant-numeric: tabular-nums;
+    color: #f6f1e7;
+  }
+  .clock div { display: flex; align-items: baseline; gap: 6px; }
+  .clock b { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; min-width: 2ch; }
+  .clock span { font-size: 0.9rem; color: #b9cdc7; }
+  .arrived { margin: 8px 0 0; font-family: var(--serif); font-size: 1.6rem; font-weight: 700; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.1rem; font-family: var(--serif); }
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .progress-head strong { font-family: var(--serif); font-size: 1.6rem; }
+  .progress-head span { color: var(--muted); font-size: 0.95rem; }
+  .track { height: 14px; background: #e4e9e6; border-radius: 7px; overflow: hidden; margin-top: 10px; }
+  .fill { height: 100%; width: 0; background: var(--go); border-radius: 7px; transition: width 0.3s ease; }
+
+  .add { display: flex; gap: 10px; }
+  .add input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    padding: 12px 14px;
+    border: 1px solid #b9c4c0;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .btn {
+    font: inherit;
+    font-weight: 600;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 20px;
+    background: var(--teal);
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn:hover { background: #0a2a29; }
+  .tools { display: flex; justify-content: flex-end; margin-top: 14px; }
+  .ghost {
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: 1px solid #b9c4c0;
+    background: #fff;
+    color: var(--teal);
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  .ghost:hover:not(:disabled) { background: #eef3f1; }
+  .ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+  .msg { min-height: 1.4em; margin: 8px 0 0; font-size: 0.9rem; color: var(--danger); }
+  .warn { margin: 0 0 8px; padding: 8px 12px; background: #fff3dc; border-radius: 8px; color: #6b4a00; font-size: 0.9rem; }
+
+  ul { list-style: none; margin: 8px 0 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  li input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--go); cursor: pointer; }
+  li .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li.done .label { color: #86938f; text-decoration: line-through; }
+  .del {
+    font: inherit;
+    font-size: 0.9rem;
+    border: 1px solid #e3b9b0;
+    background: #fff;
+    color: var(--danger);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .del:hover { background: #fbeae6; }
+  .empty { margin: 4px 0 0; color: var(--muted); }
+
+  :focus-visible { outline: 3px solid #e2a23b; outline-offset: 2px; }
+  @media (max-width: 480px) {
+    .wrap { padding: 16px 12px 40px; }
+    h1 { font-size: 1.55rem; }
+    .hero { padding: 26px 18px 20px; }
+    .clock { gap: 14px; }
+    .clock b { font-size: 1.4rem; }
+    .card { padding: 16px; }
+    .add { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Magrathea Relocation Manager</h1>
+  <p class="lede">Count the days, tick off the tasks, arrive ready.</p>
+
+  <section class="hero" aria-label="Countdown to the move">
+    <h2>Time until the move</h2>
+    <p class="when" id="when"></p>
+    <div id="running">
+      <div class="days"><span class="big" id="d">0</span><span class="unit" id="dlabel">days</span></div>
+      <div class="clock">
+        <div><b id="h">00</b><span>hours</span></div>
+        <div><b id="m">00</b><span>minutes</span></div>
+        <div><b id="s">00</b><span>seconds</span></div>
+      </div>
+    </div>
+    <p class="arrived" id="arrived" hidden>It is moving day. Good luck!</p>
+  </section>
+
+  <section class="card" aria-label="Progress">
+    <div class="progress-head">
+      <strong id="pct">0%</strong>
+      <span id="count">No tasks yet</span>
+    </div>
+    <div class="track" role="progressbar" id="bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tasks done">
+      <div class="fill" id="fill"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Tasks">
+    <h2>Tasks</h2>
+    <div class="add">
+      <input type="text" id="task" maxlength="120" placeholder="For example: book the movers" aria-label="New task" autocomplete="off">
+      <button type="button" class="btn" id="add">Add task</button>
+    </div>
+    <p class="msg" id="msg" role="alert"></p>
+    <p class="warn" id="warn" hidden>This browser blocks saving. Your tasks will be lost when you close the page.</p>
+    <div class="tools"><button type="button" class="ghost" id="untick">Untick all</button></div>
+    <ul id="list"></ul>
+    <p class="empty" id="empty">Nothing here yet. Add your first task above.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  // Saturday, December 12, 2026 + 5 weeks (35 days) = Saturday, January 16, 2027, 8:00 am (local time).
+  var TARGET = new Date(2027, 0, 16, 8, 0, 0);
+  var KEY = "magrathea-move-tasks-v1";
+  var tasks = [];
+  var canSave = true;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $("list"), input = $("task"), msg = $("msg");
+
+  $("when").textContent = TARGET.toLocaleDateString("en-GB", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  }) + ", 8:00 am";
+
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function tick() {
+    var diff = TARGET.getTime() - Date.now();
+    if (diff <= 0) {
+      $("running").hidden = true;
+      $("arrived").hidden = false;
+      return;
+    }
+    $("running").hidden = false;
+    $("arrived").hidden = true;
+    var t = Math.floor(diff / 1000);
+    var days = Math.floor(t / 86400);
+    $("d").textContent = days;
+    $("dlabel").textContent = days === 1 ? "day" : "days";
+    $("h").textContent = pad(Math.floor((t % 86400) / 3600));
+    $("m").textContent = pad(Math.floor((t % 3600) / 60));
+    $("s").textContent = pad(t % 60);
+  }
+
+  function starterTasks() {
+    return [
+      { id: "seed-1", text: "Book the movers", done: true },
+      { id: "seed-2", text: "Pack the kitchen boxes", done: true },
+      { id: "seed-3", text: "Transfer the children's school records", done: false },
+      { id: "seed-4", text: "Cancel the Light City subscriptions", done: false }
+    ];
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw === null) {
+        tasks = starterTasks();
+        save();
+        return;
+      }
+      var data = JSON.parse(raw);
+      if (Array.isArray(data)) {
+        tasks = data.filter(function (x) { return x && typeof x.text === "string"; })
+          .map(function (x) { return { id: String(x.id), text: x.text, done: x.done === true }; });
+      }
+    } catch (e) { canSave = false; tasks = starterTasks(); }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); canSave = true; }
+    catch (e) { canSave = false; }
+    $("warn").hidden = canSave;
+  }
+
+  function progress() {
+    var total = tasks.length;
+    var done = tasks.filter(function (x) { return x.done; }).length;
+    var pct = total ? Math.round(done / total * 100) : 0;
+    $("pct").textContent = pct + "%";
+    $("count").textContent = total ? done + " of " + total + " tasks done" : "No tasks yet";
+    $("fill").style.width = pct + "%";
+    $("bar").setAttribute("aria-valuenow", pct);
+    $("untick").disabled = done === 0;
+  }
+
+  function untickAll() {
+    tasks.forEach(function (x) { x.done = false; });
+    save(); render();
+  }
+
+  function render() {
+    list.innerHTML = "";
+    tasks.forEach(function (t) {
+      var li = document.createElement("li");
+      if (t.done) li.className = "done";
+
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = t.done;
+      cb.setAttribute("aria-label", "Done: " + t.text);
+      cb.addEventListener("change", function () { t.done = cb.checked; save(); render(); });
+
+      var label = document.createElement("span");
+      label.className = "label";
+      label.textContent = t.text;
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", "Delete task: " + t.text);
+      del.addEventListener("click", function () {
+        tasks = tasks.filter(function (x) { return x.id !== t.id; });
+        save(); render();
+      });
+
+      li.appendChild(cb); li.appendChild(label); li.appendChild(del);
+      list.appendChild(li);
+    });
+    $("empty").hidden = tasks.length > 0;
+    progress();
+  }
+
+  function add() {
+    var text = input.value.trim();
+    if (!text) { msg.textContent = "Type a task before adding it."; input.focus(); return; }
+    msg.textContent = "";
+    tasks.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), text: text, done: false });
+    input.value = "";
+    save(); render(); input.focus();
+  }
+
+  $("add").addEventListener("click", add);
+  $("untick").addEventListener("click", untickAll);
+  input.addEventListener("keydown", function (e) { if (e.key === "Enter") add(); });
+  input.addEventListener("input", function () { msg.textContent = ""; });
+
+  load();
+  $("warn").hidden = canSave;
+  render();
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
